@@ -2,7 +2,7 @@
   "name": "recapfy-mcp",
   "version": "0.1.6",
   "mcpName": "io.github.pedrot95dev/recapfy",
-  "description": "MCP server that exposes Recapfy's x402 endpoints (ask about a YouTube video, get its transcript) as tools. Each user runs it locally with their own Solana wallet and pays per call.",
+  "description": "MCP server that exposes Recapfy's x402 endpoints (ask about a YouTube video, get its transcript) as tools. get_transcript is a flat $0.01 USDC; ask is dynamic, typically about $0.006–$0.01. Each user runs it locally with their own Solana wallet and pays per call.",
   "license": "MIT",
   "type": "module",
   "repository": {
