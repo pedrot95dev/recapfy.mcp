@@ -43,15 +43,16 @@ const askInputSchema = {
     .string()
     .min(1)
     .describe("What to ask about the video."),
-  // Required in practice: the API rejects requests where this is missing/<=0,
-  // and the price is dynamic in this value (more tokens = higher USDC cost).
+  // Required in practice: the API rejects requests where this is missing/<=0.
+  // The ask price scales with transcript length and this value (more tokens
+  // cost more USDC).
   maxOutputTokens: z
     .number()
     .int()
     .positive()
     .default(1024)
     .describe(
-      "Maximum tokens in the answer. Drives the per-call price (more tokens cost more USDC).",
+      "Maximum tokens in the answer. The ask price scales with transcript length and this value; typically about $0.006–$0.01 USDC at the default of 1,024.",
     ),
 };
 
@@ -73,9 +74,9 @@ export function buildServer(config: RecapfyConfig, payingFetch: FetchLike): McpS
     {
       title: "Ask about a YouTube video",
       description:
-        "Ask anything about a YouTube video. This is a paid " +
-        "tool: each call costs a dynamic amount of USDC on Solana (scales with " +
-        "maxOutputTokens), paid automatically from the configured wallet via the x402 protocol.",
+        "Ask anything about a YouTube video. Paid in USDC on Solana, automatically from the configured wallet via x402. " +
+        "Price scales with transcript length and maxOutputTokens; typically about $0.006–$0.01 at the default 1,024 output tokens. " +
+        "Sample output: 'The guest says the Fed is likely done hiking and points to the 10-year yield at 14:20.'",
       inputSchema: askInputSchema,
     },
     async ({ videoUrl, prompt, maxOutputTokens }) => {
@@ -101,10 +102,12 @@ export function buildServer(config: RecapfyConfig, payingFetch: FetchLike): McpS
     {
       title: "Get a YouTube video transcript",
       description:
-        "Fetch the full transcript of a YouTube video as timestamped segments, " +
-        "along with its title, channel, and duration. This is a paid tool: each " +
-        "call costs a flat amount of USDC on Solana, paid automatically from the " +
-        "configured wallet via the x402 protocol.",
+        "Fetch a YouTube video's full transcript as timestamped segments, plus title, channel, and duration. " +
+        "Flat price: $0.01 USDC on Solana per call, paid automatically from the configured wallet via x402. " +
+        "Sample output:\n" +
+        "Market Wrap — Example Channel (185s)\n" +
+        "[0:00] Welcome back to the show.\n" +
+        "[0:06] Stocks rallied after the inflation print.",
       inputSchema: getTranscriptInputSchema,
     },
     async ({ videoUrl }) => {

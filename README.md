@@ -6,9 +6,11 @@ transcript — straight from an MCP-capable agent like Claude
 Desktop, Cursor, or Cline.
 It runs locally — there's no hosted Recapfy MCP endpoint; you launch your own copy.
 
-Each call is paid in **USDC on Solana** (dynamic price, scales with
-`maxOutputTokens`), settled automatically via the [x402](https://x402.org)
-protocol. You bring your own wallet; you pay only for what you call.
+Each call is paid in **USDC on Solana**, settled automatically via the
+[x402](https://x402.org) protocol. `get_transcript` is a flat **$0.01**. `ask`
+is dynamic and typically about **$0.006–$0.01** at the default 1,024 output
+tokens (it scales with transcript length and `maxOutputTokens`). You bring your
+own wallet; you pay only for what you call.
 
 📦 npm: [`recapfy-mcp`](https://www.npmjs.com/package/recapfy-mcp)
 
@@ -73,7 +75,7 @@ then restart the client again.
 
 | Variable                     | Required | Description                                                                          |
 | ---------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `SVM_PRIVATE_KEY`            | yes      | Base58-encoded Solana secret key. Pays per call. Keep it funded.                    |
+| `SVM_PRIVATE_KEY`            | yes      | Base58-encoded Solana secret key. Pays each call in USDC via x402 (`get_transcript` flat $0.01; `ask` dynamic, typically about $0.006–$0.01). Keep it funded. |
 | `RECAPFY_API_BASE_URL`       | no       | Override the API base URL (defaults to `https://api.recapfy.ai`). For local dev.    |
 | `RECAPFY_ALLOW_INSECURE_TLS` | no       | Set to `1` to accept self-signed TLS (local dev over https only).                   |
 
@@ -83,12 +85,15 @@ then restart the client again.
 | ----------------- | ------- | -------- | --------------------------------------------------------------------------- |
 | `videoUrl`        | string  | yes      | Absolute http(s) URL of the YouTube video.                                  |
 | `prompt`          | string  | yes      | What to ask about the video.                                                |
-| `maxOutputTokens` | integer | no       | Max tokens in the answer (default 1024). **Drives the dynamic price.**       |
+| `maxOutputTokens` | integer | no       | Max tokens in the answer (default 1024). Scales the price along with transcript length. |
 
 Returns the agent's answer as text. Payment is settled before the answer returns.
-The per-call price is **dynamic**: the API quotes the USDC amount in the `402`
-challenge based on `maxOutputTokens`, and your wallet pays whatever is quoted — so
-keep `maxOutputTokens` sensible.
+
+**Price:** dynamic. Scales with transcript length and `maxOutputTokens`; typically about **$0.006–$0.01** at the default 1,024 output tokens. Paid in USDC on Solana, automatically from the configured wallet via x402.
+
+Sample output:
+
+> The guest says the Fed is likely done hiking and points to the 10-year yield at 14:20.
 
 ## Tool: `get_transcript`
 
@@ -99,8 +104,17 @@ keep `maxOutputTokens` sensible.
 Returns the video's full transcript as timestamped segments, plus its `title`,
 `channelName`, and `durationSeconds`. The text content is a readable, timestamped
 transcript; the structured content carries the raw `transcript` array (each
-segment is `{ timestampInSeconds, text }`). The per-call price is **flat** USDC,
-quoted in the `402` challenge and paid automatically.
+segment is `{ timestampInSeconds, text }`).
+
+**Price:** flat **$0.01** USDC on Solana per call, paid automatically from the configured wallet via x402.
+
+Sample output:
+
+```
+Market Wrap — Example Channel (185s)
+[0:00] Welcome back to the show.
+[0:06] Stocks rallied after the inflation print.
+```
 
 ## How payment works
 
@@ -110,8 +124,8 @@ Built on the official Coinbase x402 **v2** client packages (`@x402/fetch`,
 1. The tool POSTs to the matching endpoint under `${RECAPFY_API_BASE_URL}`
    (`/api/v1/agents/ask` or `/api/v1/agents/get-transcript`).
 2. The API replies `402` with requirements in the `PAYMENT-REQUIRED` header
-   (`exact` SVM scheme, USDC, dynamic amount, and a facilitator `feePayer` that
-   sponsors the network fee).
+   (`exact` SVM scheme, USDC — a flat $0.01 for `get_transcript`, or a dynamic
+   amount for `ask` — and a facilitator `feePayer` that sponsors the network fee).
 3. The wrapped fetch signs a gasless SPL-token transfer with your wallet and
    retries with the `PAYMENT-SIGNATURE` header.
 4. The API verifies, settles, and returns the answer plus a `PAYMENT-RESPONSE`
